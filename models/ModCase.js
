@@ -1,0 +1,14 @@
+const mongoose = require('mongoose');
+
+const modCaseSchema = new mongoose.Schema({
+  guildId: { type: String, required: true },
+  caseId: { type: Number, required: true },
+  userId: { type: String, required: true },
+  userTag: { type: String, required: true },
+  moderatorTag: { type: String, required: true },
+  action: { type: String, required: true },
+  reason: { type: String, default: 'No reason provided' },
+  createdAt: { type: Date, default: Date.now }
+});
+
+module.exports = mongoose.models.ModCase || mongoose.model('ModCase', modCaseSchema);
