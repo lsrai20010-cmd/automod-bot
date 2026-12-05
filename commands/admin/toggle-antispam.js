@@ -25,17 +25,23 @@ module.exports = {
             .setRequired(false)))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
-  async execute(interaction) {
+      async execute(interaction) {
+    await interaction.deferReply({ ephemeral: true });
     const sub = interaction.options.getSubcommand();
     const guildId = interaction.guild.id;
-    let settings = await GuildSettings.findOne({ guildId }) || new GuildSettings({ guildId });
+    let settings = await GuildSettings.findOneAndUpdate(
+      { guildId },
+      { $setOnInsert: { guildId } },
+      { upsert: true, new: true }
+    );
+
 
     if (sub === 'toggle') {
       settings.antiSpam = !settings.antiSpam;
       await settings.save();
 
       const enabled = settings.antiSpam;
-      return interaction.reply({
+      return interaction.editreply({
         embeds: [new EmbedBuilder()
           .setTitle(`🚨 Anti-Spam ${enabled ? 'Enabled' : 'Disabled'}`)
           .setDescription(
