@@ -94,7 +94,18 @@ if (fs.existsSync(eventsPath)) {
 
 // KeepAlive & Dashboard Server
 const GuildSettings = require('./models/GuildSettings');
-const ModCase = require('./models/ModCase');
+const modCaseSchema = new mongoose.Schema({
+  guildId: { type: String, required: true },
+  caseId: { type: Number, required: true },
+  userId: { type: String, required: true },
+  userTag: { type: String, required: true },
+  moderatorTag: { type: String, required: true },
+  action: { type: String, required: true },
+  reason: { type: String, default: 'No reason provided' },
+  createdAt: { type: Date, default: Date.now }
+});
+const ModCase = mongoose.models.ModCase || mongoose.model('ModCase', modCaseSchema);
+
 const app = express();
 
 app.use(express.json());
