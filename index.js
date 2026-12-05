@@ -116,8 +116,71 @@ app.get('/', (req, res) => {
 });
 
 app.get('/dashboard', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'dashboard.html'));
+  res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUTOMOD Pro Dashboard</title>
+  <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-[#1e1f22] text-white min-h-screen p-6">
+  <div class="max-w-4xl mx-auto">
+    <h1 class="text-3xl font-bold mb-6">🛡️ AUTOMOD Pro Control Panel</h1>
+    <div class="bg-[#2b2d31] p-4 rounded-xl mb-6 flex flex-wrap gap-3">
+      <input id="guildId" type="text" placeholder="Enter Discord Server ID" class="bg-[#1e1f22] px-4 py-2 rounded-lg flex-1 border border-gray-700" />
+      <input id="password" type="password" placeholder="Dashboard Password" class="bg-[#1e1f22] px-4 py-2 rounded-lg border border-gray-700" />
+      <button onclick="loadData()" class="bg-indigo-600 hover:bg-indigo-700 px-5 py-2 rounded-lg font-semibold">Load Server</button>
+    </div>
+    <div class="bg-[#2b2d31] p-6 rounded-xl mb-6">
+      <h2 class="text-xl font-bold mb-4">⚡ Auto-Moderation Toggles</h2>
+      <div class="flex justify-between items-center py-3 border-b border-gray-700">
+        <span>Anti-Link Protection</span>
+        <input id="antiLink" type="checkbox" class="w-6 h-6 accent-indigo-500" />
+      </div>
+      <div class="flex justify-between items-center py-3">
+        <span>Anti-Spam Protection</span>
+        <input id="antiSpam" type="checkbox" class="w-6 h-6 accent-indigo-500" />
+      </div>
+      <button onclick="saveData()" class="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-lg font-bold">Save Changes</button>
+    </div>
+    <div class="bg-[#2b2d31] p-6 rounded-xl">
+      <h2 class="text-xl font-bold mb-4">📋 Recent Moderation Cases</h2>
+      <div id="casesList" class="space-y-2 text-sm text-gray-300">Server ID daal kar Load par click karein...</div>
+    </div>
+  </div>
+  <script>
+    async function loadData() {
+      const guildId = document.getElementById('guildId').value.trim();
+      if (!guildId) return alert('Server ID daalein!');
+      const res = await fetch('/api/guild/' + guildId);
+      const data = await res.json();
+      document.getElementById('antiLink').checked = !!data.settings.antiLink;
+      document.getElementById('antiSpam').checked = !!data.settings.antiSpam;
+      const list = document.getElementById('casesList');
+      list.innerHTML = data.cases.length
+        ? data.cases.map(c => '<div class="bg-[#1e1f22] p-3 rounded-lg flex justify-between"><span><b>#' + c.caseId + ' [' + c.action + ']</b> ' + c.userTag + ' — ' + c.reason + '</span><span class="text-gray-400">by ' + c.moderatorTag + '</span></div>').join('')
+        : 'Koi moderation case nahi mila.';
+    }
+    async function saveData() {
+      const guildId = document.getElementById('guildId').value.trim();
+      const password = document.getElementById('password').value;
+      const antiLink = document.getElementById('antiLink').checked;
+      const antiSpam = document.getElementById('antiSpam').checked;
+      const res = await fetch('/api/guild/' + guildId, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ antiLink, antiSpam, password })
+      });
+      const data = await res.json();
+      if (data.error) return alert(data.error);
+      alert('✅ Settings Saved & Synced with Bot!');
+    }
+  </script>
+</body>
+</html>`);
 });
+
 
 app.get('/api/guild/:guildId', async (req, res) => {
   const { guildId } = req.params;
