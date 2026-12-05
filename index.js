@@ -92,14 +92,52 @@ if (fs.existsSync(eventsPath)) {
   }
 }
 
-// KeepAlive server for Replit
+// KeepAlive & Dashboard Server
+const GuildSettings = require('./models/GuildSettings');
+const ModCase = require('./models/ModCase');
 const app = express();
+
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
 app.get('/', (req, res) => {
   res.send('Bot is alive!');
 });
+
+app.get('/dashboard', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'dashboard.html'));
+});
+
+app.get('/api/guild/:guildId', async (req, res) => {
+  const { guildId } = req.params;
+  const settings = await GuildSettings.findOneAndUpdate(
+    { guildId },
+    { $setOnInsert: { guildId } },
+    { upsert: true, new: true }
+  );
+  const cases = await ModCase.find({ guildId }).sort({ createdAt: -1 }).limit(20);
+  res.json({ settings, cases });
+});
+
+app.post('/api/guild/:guildId', async (req, res) => {
+  const { guildId } = req.params;
+  const { antiLink, antiSpam, password } = req.body;
+
+  if (password !== process.env.DASHBOARD_PASS) {
+    return res.status(401).json({ error: 'Wrong Dashboard Password!' });
+  }
+
+  const updated = await GuildSettings.findOneAndUpdate(
+    { guildId },
+    { $set: { antiLink, antiSpam } },
+    { upsert: true, new: true }
+  );
+  res.json({ success: true, settings: updated });
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`[+] KeepAlive server running on port ${PORT}`);
+  console.log(`[+] KeepAlive & Dashboard server running on port ${PORT}`);
 });
 
 // Error catcher
